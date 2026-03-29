@@ -1,12 +1,13 @@
-import { Stack } from "expo-router";
-import { Search, SlidersHorizontal, Heart, ChevronLeft } from "lucide-react-native";
-import React, { useState } from "react";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { Search, SlidersHorizontal, Heart, ChevronLeft, X } from "lucide-react-native";
+import React, { useState, useCallback, useEffect } from "react";
 import {
   View,
   Text,
   StyleSheet,
   ScrollView,
   TextInput,
+  TouchableOpacity,
 } from "react-native";
 
 import { ProductCard } from "@/components/ProductCard";
@@ -17,9 +18,26 @@ import { mockCategories, mockProducts } from "@/mocks/data";
 const filterChips = ["Tout", "Prix ↑", "Promotions", "Filière M"];
 
 export default function CatalogueScreen() {
-  const [selectedCategory] = useState<string | null>(null);
+  const router = useRouter();
+  const params = useLocalSearchParams<{ categoryId?: string; categoryName?: string }>();
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [selectedFilter, setSelectedFilter] = useState("Tout");
   const [searchQuery, setSearchQuery] = useState("");
+
+  // Handle incoming category from navigation
+  useEffect(() => {
+    if (params.categoryId) {
+      setSelectedCategory(params.categoryId);
+    }
+  }, [params.categoryId]);
+
+  const clearCategory = useCallback(() => {
+    setSelectedCategory(null);
+  }, []);
+
+  const handleCategoryPress = useCallback((categoryId: string) => {
+    setSelectedCategory(categoryId === selectedCategory ? null : categoryId);
+  }, [selectedCategory]);
 
   const filteredProducts = mockProducts.filter((product) => {
     if (selectedCategory && product.categorie !== selectedCategory) {
@@ -30,6 +48,8 @@ export default function CatalogueScreen() {
     return true;
   });
 
+  const selectedCategoryName = mockCategories.find(c => c.id === selectedCategory)?.nom;
+
   return (
     <View style={styles.container}>
       <Stack.Screen
@@ -37,9 +57,15 @@ export default function CatalogueScreen() {
           headerShown: true,
           header: () => (
             <View style={styles.header}>
-              <ChevronLeft size={24} color={colors.text} />
-              <Text style={styles.headerTitle}>Catalogue</Text>
-              <Heart size={24} color={colors.text} />
+              <TouchableOpacity onPress={() => router.back()}>
+                <ChevronLeft size={24} color={colors.text} />
+              </TouchableOpacity>
+              <Text style={styles.headerTitle}>
+                {selectedCategoryName || "Catalogue"}
+              </Text>
+              <TouchableOpacity>
+                <Heart size={24} color={colors.text} />
+              </TouchableOpacity>
             </View>
           ),
         }}
@@ -61,17 +87,24 @@ export default function CatalogueScreen() {
               value={searchQuery}
               onChangeText={setSearchQuery}
             />
+            {searchQuery.length > 0 && (
+              <TouchableOpacity onPress={() => setSearchQuery("")}>
+                <X size={18} color={colors.muted} />
+              </TouchableOpacity>
+            )}
           </View>
-          <View style={styles.filterButton}>
+          <TouchableOpacity style={styles.filterButton}>
             <SlidersHorizontal size={20} color={colors.text} />
-          </View>
+          </TouchableOpacity>
         </View>
 
         {/* Categories */}
         <View style={styles.categoriesSection}>
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Catégories</Text>
-            <Text style={styles.seeAll}>Voir tout</Text>
+            <TouchableOpacity onPress={() => router.push("/categories")}>
+              <Text style={styles.seeAll}>Tout voir</Text>
+            </TouchableOpacity>
           </View>
           <ScrollView
             horizontal
@@ -79,11 +112,16 @@ export default function CatalogueScreen() {
             contentContainerStyle={styles.categoriesScroll}
           >
             {mockCategories.map((category) => (
-              <View key={category.id} style={styles.categoryItem}>
+              <TouchableOpacity 
+                key={category.id} 
+                style={styles.categoryItem}
+                onPress={() => handleCategoryPress(category.id)}
+                activeOpacity={0.8}
+              >
                 <View
                   style={[
                     styles.categoryIcon,
-                    selectedCategory === category.nom && styles.categoryIconActive,
+                    selectedCategory === category.id && styles.categoryIconActive,
                     { backgroundColor: category.color },
                   ]}
                 >
@@ -92,16 +130,28 @@ export default function CatalogueScreen() {
                 <Text
                   style={[
                     styles.categoryName,
-                    selectedCategory === category.nom && styles.categoryNameActive,
+                    selectedCategory === category.id && styles.categoryNameActive,
                   ]}
                 >
                   {category.nom}
                 </Text>
-                <Text style={styles.categoryCount}>{category.count}</Text>
-              </View>
+                <Text style={styles.categoryCount}>{category.count} produits</Text>
+              </TouchableOpacity>
             ))}
           </ScrollView>
         </View>
+
+        {/* Selected Category Chip */}
+        {selectedCategory && (
+          <View style={styles.selectedFilterContainer}>
+            <View style={styles.selectedFilterChip}>
+              <Text style={styles.selectedFilterText}>{selectedCategoryName}</Text>
+              <TouchableOpacity onPress={clearCategory} style={styles.clearFilterButton}>
+                <X size={14} color={colors.card} />
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
 
         {/* Filter Chips */}
         <ScrollView
@@ -110,13 +160,15 @@ export default function CatalogueScreen() {
           contentContainerStyle={styles.filterChipsContainer}
         >
           {filterChips.map((chip) => (
-            <Text
+            <TouchableOpacity
               key={chip}
-              style={[styles.filterChip, selectedFilter === chip && styles.filterChipActive]}
               onPress={() => setSelectedFilter(chip)}
+              style={[styles.filterChip, selectedFilter === chip && styles.filterChipActive]}
             >
-              {chip}
-            </Text>
+              <Text style={[styles.filterChipText, selectedFilter === chip && styles.filterChipTextActive]}>
+                {chip}
+              </Text>
+            </TouchableOpacity>
           ))}
         </ScrollView>
 
@@ -126,9 +178,9 @@ export default function CatalogueScreen() {
             <Text style={styles.resultsTitle}>Les plus populaires</Text>
             <Text style={styles.resultsSubtitle}>Compact · {filteredProducts.length} produits</Text>
           </View>
-          <View style={styles.sortButton}>
+          <TouchableOpacity style={styles.sortButton}>
             <Text style={styles.sortButtonText}>↑↓ Trier</Text>
-          </View>
+          </TouchableOpacity>
         </View>
 
         {/* Product Grid */}
@@ -137,6 +189,17 @@ export default function CatalogueScreen() {
             <ProductCard key={product.id} product={product} />
           ))}
         </View>
+
+        {filteredProducts.length === 0 && (
+          <View style={styles.emptyState}>
+            <Text style={styles.emptyEmoji}>🔍</Text>
+            <Text style={styles.emptyTitle}>Aucun produit trouvé</Text>
+            <Text style={styles.emptySubtitle}>Essayez une autre recherche ou catégorie</Text>
+            <TouchableOpacity style={styles.resetButton} onPress={clearCategory}>
+              <Text style={styles.resetButtonText}>Réinitialiser les filtres</Text>
+            </TouchableOpacity>
+          </View>
+        )}
       </ScrollView>
     </View>
   );
@@ -193,6 +256,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
     justifyContent: "center",
     alignItems: "center",
+    shadowColor: colors.text,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 4,
+    elevation: 2,
   },
   categoriesSection: {
     backgroundColor: colors.surface,
@@ -212,7 +280,8 @@ const styles = StyleSheet.create({
   },
   seeAll: {
     fontSize: 14,
-    color: colors.primary,
+    color: colors.accent,
+    fontWeight: "500",
   },
   categoriesScroll: {
     paddingHorizontal: spacing.lg,
@@ -223,15 +292,21 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   categoryIcon: {
-    width: 50,
-    height: 50,
-    borderRadius: 25,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
     justifyContent: "center",
     alignItems: "center",
+    shadowColor: colors.text,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
   },
   categoryIconActive: {
-    borderWidth: 2,
+    borderWidth: 3,
     borderColor: colors.primary,
+    transform: [{ scale: 1.05 }],
   },
   categoryEmoji: {
     fontSize: 24,
@@ -240,13 +315,42 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: colors.text,
     fontWeight: "500",
+    marginTop: 4,
   },
   categoryNameActive: {
     color: colors.primary,
+    fontWeight: "700",
   },
   categoryCount: {
     fontSize: 11,
     color: colors.muted,
+  },
+  selectedFilterContainer: {
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.sm,
+  },
+  selectedFilterChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    backgroundColor: colors.primary,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: 20,
+    gap: spacing.sm,
+  },
+  selectedFilterText: {
+    fontSize: 13,
+    color: colors.card,
+    fontWeight: "500",
+  },
+  clearFilterButton: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: "rgba(255,255,255,0.3)",
+    justifyContent: "center",
+    alignItems: "center",
   },
   filterChipsContainer: {
     flexDirection: "row",
@@ -261,13 +365,19 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
     borderWidth: 1,
     borderColor: colors.border,
-    fontSize: 13,
-    color: colors.text,
   },
   filterChipActive: {
     backgroundColor: colors.primary,
     borderColor: colors.primary,
+  },
+  filterChipText: {
+    fontSize: 13,
+    color: colors.text,
+    fontWeight: "500",
+  },
+  filterChipTextActive: {
     color: colors.card,
+    fontWeight: "600",
   },
   resultsHeader: {
     flexDirection: "row",
@@ -292,10 +402,12 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 1,
     borderColor: colors.border,
+    backgroundColor: colors.card,
   },
   sortButtonText: {
     fontSize: 13,
     color: colors.text,
+    fontWeight: "500",
   },
   productGrid: {
     flexDirection: "row",
@@ -303,5 +415,38 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     gap: spacing.md,
     paddingBottom: spacing.xl,
+  },
+  emptyState: {
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: spacing['3xl'],
+    paddingHorizontal: spacing.lg,
+  },
+  emptyEmoji: {
+    fontSize: 48,
+    marginBottom: spacing.md,
+  },
+  emptyTitle: {
+    fontSize: 18,
+    fontWeight: "600",
+    color: colors.text,
+    marginBottom: spacing.xs,
+  },
+  emptySubtitle: {
+    fontSize: 14,
+    color: colors.muted,
+    textAlign: "center",
+    marginBottom: spacing.lg,
+  },
+  resetButton: {
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    backgroundColor: colors.primary,
+    borderRadius: 12,
+  },
+  resetButtonText: {
+    fontSize: 14,
+    color: colors.card,
+    fontWeight: "600",
   },
 });

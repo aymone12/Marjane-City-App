@@ -30,8 +30,11 @@ export default function HomeScreen() {
   const newProducts = mockProducts.filter((p) => p.nouveau);
   const filiereMProducts = mockProducts.filter((p) => p.filiere_m);
 
-  const navigateToCategory = (categoryId: string) => {
-    router.push({ pathname: "/category/[id]", params: { id: categoryId } });
+  const navigateToCategory = (categoryId: string, categoryName?: string) => {
+    router.push({ 
+      pathname: "/(tabs)/catalogue",
+      params: { categoryId, categoryName }
+    });
   };
 
   const navigateToAllCategories = () => {
@@ -143,7 +146,7 @@ export default function HomeScreen() {
               <TouchableOpacity 
                 key={category.id} 
                 style={styles.categoryItem}
-                onPress={() => navigateToCategory(category.id)}
+                onPress={() => navigateToCategory(category.id, category.nom)}
                 activeOpacity={0.8}
               >
                 <View style={[styles.categoryIcon, { backgroundColor: category.color }]}>
