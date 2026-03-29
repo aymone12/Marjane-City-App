@@ -1,4 +1,5 @@
-import { ShoppingBag, CreditCard, MapPin, Bell, HelpCircle, ChevronRight } from "lucide-react-native";
+import { ShoppingBag, CreditCard, MapPin, Bell, HelpCircle, ChevronRight, Wallet, Gift, FileText, Shield, Globe } from "lucide-react-native";
+import { useRouter } from "expo-router";
 import React from "react";
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
 
@@ -6,15 +7,35 @@ import { colors } from "@/constants/colors";
 import { spacing } from "@/constants/spacing";
 import { LoyaltyCard } from "@/components/LoyaltyCard";
 
-const menuItems = [
-  { icon: ShoppingBag, label: "Mes commandes", badge: "2" },
-  { icon: CreditCard, label: "Moyens de paiement" },
-  { icon: MapPin, label: "Adresses de livraison" },
-  { icon: Bell, label: "Notifications" },
-  { icon: HelpCircle, label: "Aide & Support" },
+interface MenuItem {
+  icon: React.ElementType;
+  label: string;
+  badge?: string;
+  route: string;
+}
+
+const menuItems: MenuItem[] = [
+  { icon: ShoppingBag, label: "Mes commandes", badge: "2", route: "/orders" },
+  { icon: Wallet, label: "Mon portefeuille", route: "/wallet/history" },
+  { icon: Gift, label: "Ma carte fidélité", route: "/wallet/card" },
+  { icon: MapPin, label: "Adresses de livraison", route: "/addresses" },
+  { icon: CreditCard, label: "Moyens de paiement", route: "/wallet/topup" },
+  { icon: FileText, label: "Mes factures", route: "/orders" },
+  { icon: Bell, label: "Notifications", route: "" },
+  { icon: Globe, label: "Langue", route: "" },
+  { icon: Shield, label: "Sécurité", route: "" },
+  { icon: HelpCircle, label: "Aide & Support", route: "" },
 ];
 
 export default function ProfileScreen() {
+  const router = useRouter();
+
+  const handleMenuPress = (route: string) => {
+    if (route) {
+      router.push(route as any);
+    }
+  };
+
   return (
     <View style={styles.container}>
       {/* Header */}
@@ -32,12 +53,16 @@ export default function ProfileScreen() {
 
       <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
         {/* Loyalty Card */}
-        <LoyaltyCard points={2847} tier="Or" progress={65} />
+        <LoyaltyCard balance={870.71} points={2847} tier="Or" progress={65} />
 
         {/* Menu Items */}
         <View style={styles.menuContainer}>
-          {menuItems.map((item, _index) => (
-            <TouchableOpacity key={item.label} style={styles.menuItem}>
+          {menuItems.map((item) => (
+            <TouchableOpacity 
+              key={item.label} 
+              style={styles.menuItem}
+              onPress={() => handleMenuPress(item.route)}
+            >
               <View style={styles.menuIconContainer}>
                 <item.icon size={20} color={colors.primary} />
               </View>

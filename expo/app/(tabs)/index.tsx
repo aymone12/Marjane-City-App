@@ -1,12 +1,11 @@
 import { useRouter } from "expo-router";
-import { Search, ShoppingCart } from "lucide-react-native";
+import { Search, ShoppingCart, ChevronRight } from "lucide-react-native";
 import React, { useState, useRef } from "react";
 import {
   View,
   Text,
   StyleSheet,
   ScrollView,
-  TextInput,
   FlatList,
   Image,
   Dimensions,
@@ -22,12 +21,22 @@ import { mockCategories, mockProducts, offers } from "@/mocks/data";
 const { width } = Dimensions.get("window");
 
 export default function HomeScreen() {
-  const _router = useRouter();
+  const router = useRouter();
   const [activeOffer, setActiveOffer] = useState(0);
   const [cartCount] = useState(3);
   const scrollX = useRef(new Animated.Value(0)).current;
 
   const promoProducts = mockProducts.filter((p) => p.en_promotion);
+  const newProducts = mockProducts.filter((p) => p.nouveau);
+  const filiereMProducts = mockProducts.filter((p) => p.filiere_m);
+
+  const navigateToCategory = (categoryId: string) => {
+    router.push({ pathname: "/category/[id]", params: { id: categoryId } });
+  };
+
+  const navigateToAllCategories = () => {
+    router.push("/categories");
+  };
 
   return (
     <View style={styles.container}>
@@ -42,33 +51,36 @@ export default function HomeScreen() {
             <Text style={styles.headerSubtitle}>Vos courses du jour</Text>
           </View>
         </View>
-        <View style={styles.statusBadge}>
-          <View style={styles.statusDot} />
-          <Text style={styles.statusText}>OUVERT</Text>
-        </View>
-        <View style={styles.avatar}>
-          <Text style={styles.avatarText}>AS</Text>
+        <View style={styles.headerRight}>
+          <TouchableOpacity 
+            style={styles.avatar}
+            onPress={() => router.push("/(tabs)/profile")}
+          >
+            <Text style={styles.avatarText}>AS</Text>
+          </TouchableOpacity>
         </View>
       </View>
 
       <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
         {/* Search Bar */}
         <View style={styles.searchContainer}>
-          <View style={styles.searchBar}>
+          <TouchableOpacity 
+            style={styles.searchBar}
+            onPress={() => router.push("/(tabs)/catalogue")}
+            activeOpacity={0.8}
+          >
             <Search size={20} color={colors.muted} />
-            <TextInput
-              style={styles.searchInput}
-              placeholder="Rechercher fruits, lait, promos..."
-              placeholderTextColor={colors.muted}
-            />
-          </View>
+            <Text style={styles.searchPlaceholder}>Rechercher fruits, lait, promos...</Text>
+          </TouchableOpacity>
         </View>
 
         {/* Offers Carousel */}
         <View style={styles.offersSection}>
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Offres du jour</Text>
-            <Text style={styles.seeAll}>Tout voir</Text>
+            <TouchableOpacity onPress={() => router.push("/(tabs)/catalogue")}>
+              <Text style={styles.seeAll}>Tout voir</Text>
+            </TouchableOpacity>
           </View>
           <FlatList
             data={offers}
@@ -85,7 +97,7 @@ export default function HomeScreen() {
               setActiveOffer(index);
             }}
             renderItem={({ item }) => (
-              <View style={styles.offerCard}>
+              <TouchableOpacity style={styles.offerCard} activeOpacity={0.9}>
                 <Image source={{ uri: item.image }} style={styles.offerImage} />
                 <View style={styles.offerOverlay}>
                   <View style={styles.offerBadge}>
@@ -96,7 +108,7 @@ export default function HomeScreen() {
                     <Text style={styles.offerSubtitle}>{item.subtitle}</Text>
                   </View>
                 </View>
-              </View>
+              </TouchableOpacity>
             )}
             keyExtractor={(item) => item.id}
           />
@@ -118,7 +130,9 @@ export default function HomeScreen() {
         <View style={styles.categoriesSection}>
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Catégories</Text>
-            <Text style={styles.seeAll}>Tout voir</Text>
+            <TouchableOpacity onPress={navigateToAllCategories}>
+              <Text style={styles.seeAll}>Tout voir</Text>
+            </TouchableOpacity>
           </View>
           <ScrollView
             horizontal
@@ -126,21 +140,62 @@ export default function HomeScreen() {
             contentContainerStyle={styles.categoriesScroll}
           >
             {mockCategories.map((category) => (
-              <TouchableOpacity key={category.id} style={styles.categoryItem}>
+              <TouchableOpacity 
+                key={category.id} 
+                style={styles.categoryItem}
+                onPress={() => navigateToCategory(category.id)}
+                activeOpacity={0.8}
+              >
                 <View style={[styles.categoryIcon, { backgroundColor: category.color }]}>
                   <Text style={styles.categoryEmoji}>{category.icon}</Text>
                 </View>
                 <Text style={styles.categoryName}>{category.nom}</Text>
+                <Text style={styles.categoryCount}>{category.count} produits</Text>
               </TouchableOpacity>
             ))}
           </ScrollView>
         </View>
 
-        {/* Promotions */}
-        <View style={styles.promotionsSection}>
+        {/* New Products Section */}
+        {newProducts.length > 0 && (
+          <View style={styles.productsSection}>
+            <View style={styles.sectionHeader}>
+              <View style={styles.sectionTitleRow}>
+                <View style={styles.newBadge}>
+                  <Text style={styles.newBadgeText}>NOUVEAU</Text>
+                </View>
+                <Text style={styles.sectionTitle}>Nouveautés</Text>
+              </View>
+              <TouchableOpacity onPress={() => router.push("/(tabs)/catalogue")}>
+                <Text style={styles.seeAll}>Voir plus</Text>
+              </TouchableOpacity>
+            </View>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.horizontalProductsScroll}
+            >
+              {newProducts.map((product) => (
+                <View key={product.id} style={styles.horizontalProductCard}>
+                  <ProductCard product={product} />
+                </View>
+              ))}
+            </ScrollView>
+          </View>
+        )}
+
+        {/* Promotions Section */}
+        <View style={styles.productsSection}>
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Promotions</Text>
-            <Text style={styles.seeAll}>Voir plus</Text>
+            <View style={styles.sectionTitleRow}>
+              <View style={styles.promoBadge}>
+                <Text style={styles.promoBadgeText}>-25%</Text>
+              </View>
+              <Text style={styles.sectionTitle}>Promotions</Text>
+            </View>
+            <TouchableOpacity onPress={() => router.push("/(tabs)/catalogue")}>
+              <Text style={styles.seeAll}>Voir plus</Text>
+            </TouchableOpacity>
           </View>
           <View style={styles.productGrid}>
             {promoProducts.map((product) => (
@@ -148,15 +203,41 @@ export default function HomeScreen() {
             ))}
           </View>
         </View>
+
+        {/* Filière M Section */}
+        {filiereMProducts.length > 0 && (
+          <View style={[styles.productsSection, styles.lastSection]}>
+            <View style={styles.sectionHeader}>
+              <View style={styles.sectionTitleRow}>
+                <View style={styles.filiereMBadge}>
+                  <Text style={styles.filiereMBadgeText}>M</Text>
+                </View>
+                <Text style={styles.sectionTitle}>Filière M</Text>
+              </View>
+              <TouchableOpacity onPress={() => router.push("/(tabs)/catalogue")}>
+                <Text style={styles.seeAll}>Voir plus</Text>
+              </TouchableOpacity>
+            </View>
+            <View style={styles.productGrid}>
+              {filiereMProducts.map((product) => (
+                <ProductCard key={product.id} product={product} />
+              ))}
+            </View>
+          </View>
+        )}
+
+        {/* Bottom spacer */}
+        <View style={styles.bottomSpacer} />
       </ScrollView>
 
       {/* Floating Cart Button */}
       {cartCount > 0 && (
-        <TouchableOpacity style={styles.floatingCart}>
+        <TouchableOpacity style={styles.floatingCart} onPress={() => router.push("/(tabs)/cart")}>
           <ShoppingCart size={20} color={colors.card} />
           <Text style={styles.floatingCartText}>
             {cartCount} articles — 127.50 DH
           </Text>
+          <ChevronRight size={16} color={colors.card} />
         </TouchableOpacity>
       )}
     </View>
@@ -182,6 +263,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: spacing.sm,
   },
+  headerRight: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+  },
   logoMark: {
     width: 36,
     height: 36,
@@ -204,26 +290,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: colors.card,
     opacity: 0.8,
-  },
-  statusBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: colors.success,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 4,
-    borderRadius: 12,
-    gap: 4,
-  },
-  statusDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: colors.card,
-  },
-  statusText: {
-    fontSize: 11,
-    fontWeight: "600",
-    color: colors.card,
   },
   avatar: {
     width: 40,
@@ -255,10 +321,10 @@ const styles = StyleSheet.create({
     height: 48,
     gap: spacing.sm,
   },
-  searchInput: {
+  searchPlaceholder: {
     flex: 1,
     fontSize: 14,
-    color: colors.text,
+    color: colors.muted,
   },
   offersSection: {
     backgroundColor: colors.surface,
@@ -271,6 +337,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     marginBottom: spacing.md,
   },
+  sectionTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+  },
   sectionTitle: {
     fontSize: 20,
     fontWeight: "700",
@@ -279,6 +350,7 @@ const styles = StyleSheet.create({
   seeAll: {
     fontSize: 14,
     color: colors.accent,
+    fontWeight: "500",
   },
   offersScroll: {
     paddingHorizontal: spacing.lg,
@@ -360,23 +432,81 @@ const styles = StyleSheet.create({
     borderRadius: 32,
     justifyContent: "center",
     alignItems: "center",
+    shadowColor: colors.text,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
   },
   categoryEmoji: {
     fontSize: 28,
   },
   categoryName: {
-    fontSize: 12,
+    fontSize: 13,
+    fontWeight: "500",
     color: colors.text,
+    marginTop: 4,
   },
-  promotionsSection: {
+  categoryCount: {
+    fontSize: 11,
+    color: colors.muted,
+  },
+  productsSection: {
     paddingVertical: spacing.md,
+  },
+  lastSection: {
+    paddingBottom: spacing.xl,
+  },
+  newBadge: {
+    backgroundColor: colors.primary,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+  },
+  newBadgeText: {
+    fontSize: 10,
+    fontWeight: "700",
+    color: colors.card,
+  },
+  promoBadge: {
+    backgroundColor: colors.promo,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+  },
+  promoBadgeText: {
+    fontSize: 10,
+    fontWeight: "700",
+    color: colors.card,
+  },
+  filiereMBadge: {
+    backgroundColor: "#1B5E20",
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  filiereMBadgeText: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: colors.card,
+  },
+  horizontalProductsScroll: {
+    paddingHorizontal: spacing.lg,
+    gap: spacing.md,
+  },
+  horizontalProductCard: {
+    width: 170,
   },
   productGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
     paddingHorizontal: spacing.lg,
     gap: spacing.md,
-    paddingBottom: 100,
+  },
+  bottomSpacer: {
+    height: 100,
   },
   floatingCart: {
     position: "absolute",

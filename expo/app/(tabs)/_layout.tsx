@@ -1,7 +1,7 @@
 import { Tabs } from "expo-router";
-import { Home, Grid3X3, ScanLine, Bike, User } from "lucide-react-native";
+import { Home, Grid3X3, ScanLine, ShoppingCart, User, ShoppingBasket } from "lucide-react-native";
 import React from "react";
-import { View, StyleSheet } from "react-native";
+import { View, StyleSheet, Text } from "react-native";
 
 import { colors } from "@/constants/colors";
 
@@ -24,6 +24,13 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
+        name="produits"
+        options={{
+          title: "Produits",
+          tabBarIcon: ({ color: _color, size }) => <ShoppingBasket size={size} color={_color} />,
+        }}
+      />
+      <Tabs.Screen
         name="catalogue"
         options={{
           title: "Catalogue",
@@ -34,7 +41,7 @@ export default function TabLayout() {
         name="scan"
         options={{
           title: "",
-          tabBarIcon: ({ color: _color }) => (
+          tabBarIcon: () => (
             <View style={styles.scanButton}>
               <ScanLine size={28} color={colors.card} />
             </View>
@@ -42,10 +49,17 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
-        name="tracking"
+        name="cart"
         options={{
-          title: "Suivi",
-          tabBarIcon: ({ color: _color, size }) => <Bike size={size} color={_color} />,
+          title: "Panier",
+          tabBarIcon: ({ color: _color, size }) => (
+            <View>
+              <ShoppingCart size={size} color={_color} />
+              <View style={styles.cartBadge}>
+                <Text style={styles.cartBadgeText}>2</Text>
+              </View>
+            </View>
+          ),
         }}
       />
       <Tabs.Screen
@@ -84,5 +98,22 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.2,
     shadowRadius: 8,
     elevation: 8,
+  },
+  cartBadge: {
+    position: "absolute",
+    top: -4,
+    right: -6,
+    backgroundColor: colors.promo,
+    borderRadius: 9,
+    minWidth: 18,
+    height: 18,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: 4,
+  },
+  cartBadgeText: {
+    color: colors.card,
+    fontSize: 10,
+    fontWeight: "700",
   },
 });
