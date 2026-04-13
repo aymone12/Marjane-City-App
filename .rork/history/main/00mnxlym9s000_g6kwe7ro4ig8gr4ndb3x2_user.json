@@ -1,0 +1,7 @@
+{
+  "id": "g6kwe7ro4ig8gr4ndb3x2",
+  "role": "user",
+  "content": "i want to pust this to my account github echo \"# Marjane-City-App\" >> README.md\r\ngit init\r\ngit add README.md\r\ngit commit -m \"first commit\"\r\ngit branch -M main\r\ngit remote add origin https://github.com/aymone12/Marjane-City-App.git\r\ngit push -u origin main",
+  "attachments": [],
+  "userId": "e9361bb7-57a6-4976-b258-89e3c60afef1"
+}
