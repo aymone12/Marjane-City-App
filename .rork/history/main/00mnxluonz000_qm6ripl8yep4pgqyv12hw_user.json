@@ -1,0 +1,7 @@
+{
+  "id": "qm6ripl8yep4pgqyv12hw",
+  "role": "user",
+  "content": "Please fix the following errors:\nError message:\nError: Found conflicting screens with the same pattern. The pattern 'categories' resolves to both '__root > categories/index' and '__root > categories'. Patterns must be unique and cannot resolve to more than one screen. The above error occurred in the <ContextNavigator> component. React will try to recreate this component tree from scratch using the error boundary you provided, LogBoxStateSubscription.",
+  "attachments": [],
+  "userId": "e9361bb7-57a6-4976-b258-89e3c60afef1"
+}
